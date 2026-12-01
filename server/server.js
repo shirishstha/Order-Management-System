@@ -2,6 +2,10 @@
 const express= require('express');
 const dotenv= require('dotenv');
 
+//local module
+const authrouter = require('./routes/authRoute');
+const connectDB = require('./utils/db');
+
 //initialization of dotenv and app 
 dotenv.config();
 const app= express();
@@ -9,12 +13,12 @@ const app= express();
 
 app.use(express.json());
 
-app.get('/',(req, res)=>{
-    res.json({
-        success:true,
-        message:"Server is running"
-    })
-})
+//mongodb connection
+connectDB();
+
+//routes
+app.use("/api/auth",authrouter);
+
 
 PORT=process.env.PORT;
 app.listen(PORT, ()=>{
