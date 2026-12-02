@@ -73,7 +73,7 @@ const customerRegisterController = async (req, res) => {
     }
 }
 
-const wholesellerRegisterController = async (req, res) => {
+const wholesalerRegisterController = async (req, res) => {
     const errors = [];
     try {
         const { name, email, password, phone, address = "Nepal", businessName = name + '\'s Business' } = req.body;
@@ -121,7 +121,7 @@ const wholesellerRegisterController = async (req, res) => {
         const hashedPassword = await hashPassword(password);
 
         //saving the info
-        const user = await new userModel({ name, email, password: hashedPassword, address, businessName, role: "WHOLESELLER", status: "PENDING" }).save();
+        const user = await new userModel({ name, email, password: hashedPassword, address, businessName, role: "WHOLESALER", status: "PENDING" }).save();
 
         res.status(200).send({
             success: true,
@@ -207,5 +207,5 @@ const loginController = async (req, res) => {
 
 
 exports.customerRegisterController = customerRegisterController;
-exports.wholesellerRegisterController = wholesellerRegisterController;
+exports.wholesalerRegisterController = wholesalerRegisterController;
 exports.loginController = loginController;

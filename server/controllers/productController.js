@@ -1,0 +1,173 @@
+
+const Product = require("../models/productModel");
+const createProductController = async (req, res) => {
+    const { name, description, image, price = 0, stock = 0 } = req.body;
+
+    //empty field validation 
+    if (!name || !description) {
+        res.send({
+            success: false,
+            message: "Name and Description should be given to the product."
+        })
+    }
+
+    //if validation passed
+    const product = await Product.create({
+        name,
+        description,
+        price,
+        stock,
+        image,
+        wholesalerId: req?.user?.id || "6b0ef55fb1782f88d3cc5858"
+    });
+    res.send({
+        success: true,
+        message: "Product created successfully",
+        product
+    })
+}
+
+const getAllProductsController = async (req, res) => {
+    try {
+        const products = await Product.find({});
+
+        res.send({
+            success: true,
+            message: "All products fetched successfully",
+            products
+        })
+
+    } catch (error) {
+        res.status(500).send({
+            success: false,
+            message: 'Error occcured while getting all products ',
+            error
+        })
+    }
+}
+
+const getAProductWithIdController = async (req, res) => {
+    try {
+        const { id } = await req.params;
+        const product = await Product.findOne({ _id: id });
+        if (!product) {
+            return res.send({
+                success: false,
+                message: 'There is no such product with that id'
+            })
+        }
+        res.send({
+            success: true,
+            message: 'Product fetch successful',
+            product
+        })
+
+    } catch (error) {
+        console.log(error);
+        res.send({
+            success: false,
+            message: 'Product fetch failed',
+            error
+        })
+    }
+}
+
+const updateProductController = async (req, res) => {
+    try {
+        const { name, description, price, image, stock, isActive = true } = req.body;
+        const productId = req.params.id;
+
+        //data validation
+        if (!name) return res.send({ message: 'Name is required' });
+        if (!description) return res.send({ message: 'Description is required' });
+        if (!price) return res.send({ message: 'Price is required' });
+        if (!stock) return res.send({ message: 'Quantity is required' });
+
+        const product = await Product.findOneAndUpdate(
+            {
+                _id: productId,
+                wholesalerId: req?.user?.id || "6b0ef55fb1782f88d3cc5858"
+            },
+            {
+                $set: {
+                    name,
+                    description,
+                    price,
+                    stock,
+                    image,
+                    isActive
+                }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        )
+
+        if (!product) {
+            return res.status(404).send({ message: 'Product doesnot exists' });
+        }
+
+        await product.save();
+        res.status(200).send({
+            success: true,
+            message: 'Product updated successfully',
+            product
+        })
+
+
+    } catch (error) {
+        console.log(error);
+        res.status(500).send({
+            success: false,
+            message: 'Error while updating product',
+            error
+        })
+    }
+}
+
+const deleteProductController = async (req, res) => {
+    try {
+        const { id } = req.params;
+
+        let filter = { _id: id };
+
+        // Wholesaler can delete only their own product
+        if (req?.user?.role === "WHOLESALER" || true) {
+            filter.wholesalerId = req?.user?.id || "6b0ef55fb1782f88d3cc5858";
+        }
+
+        //only deactivate product to keep trace for the history
+        const deletedProduct = await Product.findOneAndUpdate(
+            filter,
+            { $set: { isActive: false } },
+            { new: true }
+        );
+
+        if (!deletedProduct) {
+            return res.status(404).json({
+                success:false,
+                message: "Product not found or unauthorized"
+            });
+        }
+
+        return res.status(200).json({
+            success:false,
+            message: "Product deleted successfully"
+        });
+
+    } catch (error) {
+        console.log(error);
+        return res.status(500).json({
+            success:false,
+            message: "Internal server error"
+        });
+    }
+}
+
+
+exports.createProductController = createProductController;
+exports.getAllProductsController = getAllProductsController;
+exports.getAProductWithIdController = getAProductWithIdController;
+exports.updateProductController = updateProductController;
+exports.deleteProductController = deleteProductController;

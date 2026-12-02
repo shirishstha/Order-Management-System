@@ -1,14 +1,15 @@
 //external module
-const express= require('express');
-const dotenv= require('dotenv');
+const express = require('express');
+const dotenv = require('dotenv');
 
 //local module
 const authrouter = require('./routes/authRoute');
+const productrouter = require('./routes/productRoute');
 const connectDB = require('./utils/db');
 
 //initialization of dotenv and app 
 dotenv.config();
-const app= express();
+const app = express();
 
 
 app.use(express.json());
@@ -17,10 +18,11 @@ app.use(express.json());
 connectDB();
 
 //routes
-app.use("/api/auth",authrouter);
+app.use("/api/auth", authrouter);
+app.use("/api/products", productrouter);
 
 
-PORT=process.env.PORT;
-app.listen(PORT, ()=>{
+PORT = process.env.PORT;
+app.listen(PORT, () => {
     console.log(`Your app is running on http://localhost:${PORT}`);
 })
