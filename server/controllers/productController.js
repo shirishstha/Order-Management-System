@@ -1,30 +1,38 @@
 
 const Product = require("../models/productModel");
 const createProductController = async (req, res) => {
-    const { name, description, image, price = 0, stock = 0 } = req.body;
+    try {
+        const { name, description, image, price = 0, stock = 0 } = req.body;
 
-    //empty field validation 
-    if (!name || !description) {
+        //empty field validation 
+        if (!name || !description) {
+            res.send({
+                success: false,
+                message: "Name and Description should be given to the product."
+            })
+        }
+
+        //if validation passed
+        const product = await Product.create({
+            name,
+            description,
+            price,
+            stock,
+            image,
+            wholesalerId: req?.user?.id
+        });
         res.send({
+            success: true,
+            message: "Product created successfully",
+            product
+        })
+    } catch (error) {
+        res.status(500).send({
             success: false,
-            message: "Name and Description should be given to the product."
+            message: 'Error occcured while creating product',
+            error
         })
     }
-
-    //if validation passed
-    const product = await Product.create({
-        name,
-        description,
-        price,
-        stock,
-        image,
-        wholesalerId: req?.user?.id || "6b0ef55fb1782f88d3cc5858"
-    });
-    res.send({
-        success: true,
-        message: "Product created successfully",
-        product
-    })
 }
 
 const getAllProductsController = async (req, res) => {
@@ -82,11 +90,12 @@ const updateProductController = async (req, res) => {
         if (!description) return res.send({ message: 'Description is required' });
         if (!price) return res.send({ message: 'Price is required' });
         if (!stock) return res.send({ message: 'Quantity is required' });
+        if(stock< 0)return res.send({message: 'Stock should be greater than or equal to 0.'});
 
         const product = await Product.findOneAndUpdate(
             {
                 _id: productId,
-                wholesalerId: req?.user?.id || "6b0ef55fb1782f88d3cc5858"
+                wholesalerId: req?.user?.id
             },
             {
                 $set: {
@@ -134,7 +143,7 @@ const deleteProductController = async (req, res) => {
 
         // Wholesaler can delete only their own product
         if (req?.user?.role === "WHOLESALER" || true) {
-            filter.wholesalerId = req?.user?.id || "6b0ef55fb1782f88d3cc5858";
+            filter.wholesalerId = req?.user?.id ;
         }
 
         //only deactivate product to keep trace for the history
@@ -146,20 +155,20 @@ const deleteProductController = async (req, res) => {
 
         if (!deletedProduct) {
             return res.status(404).json({
-                success:false,
+                success: false,
                 message: "Product not found or unauthorized"
             });
         }
 
         return res.status(200).json({
-            success:false,
+            success: true,
             message: "Product deleted successfully"
         });
 
     } catch (error) {
         console.log(error);
         return res.status(500).json({
-            success:false,
+            success: false,
             message: "Internal server error"
         });
     }
