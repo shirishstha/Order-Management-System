@@ -82,15 +82,14 @@ const getAProductWithIdController = async (req, res) => {
 
 const updateProductController = async (req, res) => {
     try {
-        const { name, description, price, image, stock, isActive = true } = req.body;
+        const { name, description, price, image, isActive = true } = req.body;
         const productId = req.params.id;
 
         //data validation
         if (!name) return res.send({ message: 'Name is required' });
         if (!description) return res.send({ message: 'Description is required' });
         if (!price) return res.send({ message: 'Price is required' });
-        if (!stock) return res.send({ message: 'Quantity is required' });
-        if(stock< 0)return res.send({message: 'Stock should be greater than or equal to 0.'});
+
 
         const product = await Product.findOneAndUpdate(
             {
@@ -102,7 +101,6 @@ const updateProductController = async (req, res) => {
                     name,
                     description,
                     price,
-                    stock,
                     image,
                     isActive
                 }
@@ -143,7 +141,7 @@ const deleteProductController = async (req, res) => {
 
         // Wholesaler can delete only their own product
         if (req?.user?.role === "WHOLESALER" || true) {
-            filter.wholesalerId = req?.user?.id ;
+            filter.wholesalerId = req?.user?.id;
         }
 
         //only deactivate product to keep trace for the history
@@ -174,9 +172,59 @@ const deleteProductController = async (req, res) => {
     }
 }
 
+const updateStockController = async (req, res) => {
+    try {
+        const { id } = req.params;
+        const { stock } = req.body;
+        if (!stock || stock < 0) {
+            return res.send({
+                success: false,
+                message: 'Invalid stock'
+            })
+        }
+
+        //updating stock of the product 
+        const product = await Product.findOneAndUpdate(
+            {
+                _id: id,
+                wholesalerId: req?.user?.id
+            },
+            {
+                $set: {
+                    stock
+                }
+            },
+            {
+                new: true,
+                runValidators: true
+            }
+        )
+        if (!product) {
+            return res.status(404).send({ message: 'Product doesnot exists' });
+        }
+
+        await product.save();
+        res.status(200).send({
+            success: true,
+            message: 'Stock updated successfully',
+            product
+        })
+
+
+    } catch (error) {
+        res.send({
+            success: false,
+            message: "something went wrong while updating stock",
+            error
+        })
+    }
+}
+
+
 
 exports.createProductController = createProductController;
 exports.getAllProductsController = getAllProductsController;
 exports.getAProductWithIdController = getAProductWithIdController;
 exports.updateProductController = updateProductController;
 exports.deleteProductController = deleteProductController;
+exports.updateStockController = updateStockController;
