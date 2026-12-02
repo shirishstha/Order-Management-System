@@ -1,10 +1,16 @@
-const userModel = require ("../models/userModel");
+//external module
 
-const {hashPassword} = require('../utils/authHelper');
+const JWT = require('jsonwebtoken');
+
+//local module
+const userModel = require("../models/userModel");
+const {comparePassword} = require("../utils/authHelper");
+const { hashPassword } = require('../utils/authHelper');
+
 const customerRegisterController = async (req, res) => {
     const errors = [];
     try {
-        const { name, email, password, phone,address="Nepal" } = req.body;
+        const { name, email, password, phone, address = "Nepal" } = req.body;
 
         if (!name || !email || !password) {
             errors.push("All fields are mandatory");
@@ -49,7 +55,7 @@ const customerRegisterController = async (req, res) => {
         const hashedPassword = await hashPassword(password);
 
         //saving the info
-        const user = await new userModel({ name, email, password: hashedPassword, address, role: "CUSTOMER", status:"ACTIVE" }).save();
+        const user = await new userModel({ name, email, password: hashedPassword, address, role: "CUSTOMER", status: "ACTIVE" }).save();
 
         res.status(200).send({
             success: true,
@@ -70,7 +76,7 @@ const customerRegisterController = async (req, res) => {
 const wholesellerRegisterController = async (req, res) => {
     const errors = [];
     try {
-        const { name, email, password, phone, address = "Nepal", businessName=name+'\'s Business' } = req.body;
+        const { name, email, password, phone, address = "Nepal", businessName = name + '\'s Business' } = req.body;
 
         if (!name || !email || !password) {
             errors.push("All fields are mandatory");
@@ -132,6 +138,74 @@ const wholesellerRegisterController = async (req, res) => {
     }
 }
 
+const loginController = async (req, res) => {
+    try {
+        const { email, password } = req.body;
+        //if email and password is empty
+        if (!email || !password) {
+            return res.send({
+                message: "Email and password is mandatory"
+            })
+        }
+
+        //if user doesnot exists
+        const user = await userModel.findOne({ email });
+        if (!user) {
+            return res.send({
+                success: false,
+                message: "Email not registered"
+            })
+        }
+
+        //if password doesnot match
+        const passMatched = await comparePassword(password, user.password);
+        if (!passMatched) {
+            return res.send({
+                success: false,
+                message: "Email and password doesnot matched."
+            })
+        }
+
+        //intializing JWT
+
+        const token = JWT.sign(
+            {
+                _id: user.id,
+            },
+            process.env.JWT_KEY,
+            {
+                expiresIn: "3d"
+            }
+        );
+
+        //upon sucessfull authentication
+        res.status(200).send({
+            success: true,
+            message: "User login sucess",
+            user: {
+                email: user.email,
+                name: user.name,
+                address: user.address,
+                role: user.role,
+                phone: user.phone,
+                status: user.status,
+                _id: user._id
+            },
+            token
+        })
+
+
+    } catch (error) {
+        console.log("login error : ", error);
+        return res.status(400).send({
+            success: false,
+            message: "Cannot perform login operation",
+            error
+        })
+    }
+}
+
 
 exports.customerRegisterController = customerRegisterController;
 exports.wholesellerRegisterController = wholesellerRegisterController;
+exports.loginController = loginController;
