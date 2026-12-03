@@ -301,18 +301,6 @@ const updateOrderStatus = async (req, res) => {
 
         await session.startTransaction();
 
-        const existingOrder = await Order.findById(id).lean();
-
-        console.log("Existing order:", existingOrder);
-
-        console.log("Wholesaler matches:",
-            existingOrder?.wholesalerId?.toString() === req.user.id
-        );
-
-        console.log("Status matches:",
-            existingOrder?.status === "PLACED"
-        );
-
         // update only an order that is still PLACED
         const updatedOrder = await Order.findOneAndUpdate(
             filter,

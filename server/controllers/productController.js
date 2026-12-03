@@ -37,7 +37,9 @@ const createProductController = async (req, res) => {
 
 const getAllProductsController = async (req, res) => {
     try {
-        const products = await Product.find({});
+        const products = await Product.find({ isActive: true })
+            .populate("wholesalerId", "name email")
+            .sort({ createdAt: -1 });
 
         res.send({
             success: true,
@@ -57,7 +59,10 @@ const getAllProductsController = async (req, res) => {
 const getAProductWithIdController = async (req, res) => {
     try {
         const { id } = await req.params;
-        const product = await Product.findOne({ _id: id });
+        const product = await Product.findOne({
+            _id: id,
+            isActive: true
+        }).populate("wholesalerId", "name email");
         if (!product) {
             return res.send({
                 success: false,

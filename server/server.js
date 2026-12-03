@@ -7,6 +7,7 @@ const authrouter = require('./routes/authRoute');
 const productrouter = require('./routes/productRoute');
 const connectDB = require('./utils/db');
 const orderrouter = require('./routes/orderRoute');
+const adminrouter = require('./routes/adminRoute');
 
 //initialization of dotenv and app 
 dotenv.config();
@@ -22,6 +23,7 @@ connectDB();
 app.use("/api/auth", authrouter);
 app.use("/api/products", productrouter);
 app.use("/api/order", orderrouter);
+app.use("/api/admin", adminrouter);
 
 
 PORT = process.env.PORT;
