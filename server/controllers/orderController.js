@@ -133,4 +133,246 @@ const createOrder = async (req, res) => {
     }
 };
 
-module.exports = createOrder;
+const getOrders = async (req, res) => {
+    try {
+        let query = {};
+
+        //get customer orders
+        if (req.user.role === "CUSTOMER") {
+            query = {
+                customerId: req.user.id
+            };
+        }
+
+        //get wholesaler order
+        else if (req.user.role === "WHOLESALER") {
+            query = {
+                wholesalerId: req.user.id
+            };
+        }
+
+        //get all orders for admin
+        else if (req.user.role === "ADMIN") {
+            query = {};
+        }
+
+        else {
+            return res.json({
+                success: false,
+                message: "You are not authorized to view orders"
+            });
+        }
+
+        const orders = await Order.find(query)
+            .populate("customerId", "name email")
+            .populate("wholesalerId", "name email")
+            .sort({ createdAt: -1 });
+
+        if (!orders || orders.length < 1) {
+            return res.json({
+                message: "There are no orders to show"
+            })
+        }
+
+
+        return res.json({
+            success: true,
+            message: "Orders fetched sucessfully",
+            orders
+        });
+
+    } catch (error) {
+        return res.json({
+            message: "Failed to fetch orders",
+            error: error.message
+        });
+    }
+};
+
+const getSingleOrder = async (req, res) => {
+    try {
+        const { id } = req.params;
+        let query = { _id: id };
+        if (!mongoose.isValidObjectId(id)) {
+            return res.json({
+                success: false,
+                message: "Order Id is invalid"
+            })
+        }
+
+        //get customer orders
+        if (req.user.role === "CUSTOMER") {
+            query = {
+                ...query,
+                customerId: req.user.id
+            };
+        }
+
+        //get wholesaler order
+        else if (req.user.role === "WHOLESALER") {
+            query = {
+                ...query,
+                wholesalerId: req.user.id
+            };
+        }
+
+        //get all orders for admin
+        else if (req.user.role === "ADMIN") {
+            query = {
+                ...query
+            }
+        }
+
+        else {
+            return res.json({
+                success: false,
+                message: "You are not authorized to view this order"
+            });
+        }
+
+        const orders = await Order.findOne(query)
+            .populate("customerId", "name email")
+            .populate("wholesalerId", "name email")
+
+        if (!orders || orders.length < 1) {
+            return res.json({
+                message: "There is no order with that id or you are unauthorized to view the order"
+            })
+        }
+
+        return res.json({
+            success: true,
+            message: "Orders fetched sucessfully",
+            orders
+        });
+
+    } catch (error) {
+        return res.json({
+            message: "Failed to fetch orders",
+            error: error.message
+        });
+    }
+};
+
+
+const updateOrderStatus = async (req, res) => {
+    const session = await mongoose.startSession();
+
+    try {
+        const { id } = req.params;
+        const { status } = req.body;
+
+        let filter = {};
+        let newStatus;
+
+        // customer can only cancel their own order
+        if (req.user.role === "CUSTOMER") {
+            filter = {
+                _id: id,
+                customerId: req.user.id,
+                status: "PLACED"
+            };
+
+            newStatus = "CANCELLED";
+        }
+
+        // wholesaler can complete or cancel their own order
+        else if (req.user.role === "WHOLESALER") {
+            if (!["COMPLETED", "CANCELLED"].includes(status)) {
+                return res.status(400).json({
+                    message: "Invalid order status"
+                });
+            }
+
+            filter = {
+                _id: id,
+                wholesalerId: req.user.id,
+                status: "PLACED"
+            };
+
+            newStatus = status;
+        }
+
+        else {
+            return res.status(403).json({
+                message: "You are not authorized to perform this action."
+            });
+        }
+
+        await session.startTransaction();
+
+        const existingOrder = await Order.findById(id).lean();
+
+        console.log("Existing order:", existingOrder);
+
+        console.log("Wholesaler matches:",
+            existingOrder?.wholesalerId?.toString() === req.user.id
+        );
+
+        console.log("Status matches:",
+            existingOrder?.status === "PLACED"
+        );
+
+        // update only an order that is still PLACED
+        const updatedOrder = await Order.findOneAndUpdate(
+            filter,
+            { $set: { status: newStatus } },
+            {
+                new: true,
+                runValidators: true,
+                session
+            }
+        );
+
+        if (!updatedOrder) {
+            throw new Error(
+                "Order not found, unauthorized, or already processed"
+            );
+        }
+
+        // restore stock only when the order is cancelled
+        if (newStatus === "CANCELLED") {
+            for (const item of updatedOrder.items) {
+                const result = await Product.updateOne(
+                    { _id: item.productId },
+                    { $inc: { stock: item.quantity } },
+                    { session }
+                );
+
+                if (result.matchedCount === 0) {
+                    throw new Error(
+                        `Product ${item.productName} was not found`
+                    );
+                }
+            }
+        }
+
+        await session.commitTransaction();
+
+        return res.status(200).json({
+            success: true,
+            message: "Order status updated successfully",
+            order: updatedOrder
+        });
+
+    } catch (error) {
+        if (session.inTransaction()) {
+            await session.abortTransaction();
+        }
+
+        return res.status(500).json({
+            success: false,
+            message: error.message
+        });
+
+    } finally {
+        await session.endSession();
+    }
+};
+
+
+
+exports.createOrder = createOrder;
+exports.getOrders = getOrders;
+exports.getSingleOrder = getSingleOrder;
+exports.updateOrderStatus = updateOrderStatus;
