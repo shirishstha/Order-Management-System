@@ -4,7 +4,7 @@ const JWT = require('jsonwebtoken');
 
 //local module
 const userModel = require("../models/userModel");
-const {comparePassword} = require("../utils/authHelper");
+const { comparePassword } = require("../utils/authHelper");
 const { hashPassword } = require('../utils/authHelper');
 
 const customerRegisterController = async (req, res) => {
@@ -178,7 +178,14 @@ const loginController = async (req, res) => {
             }
         );
 
-        //upon sucessfull authentication
+        // Store token in HTTP-only cookie
+        res.cookie("token", token, {
+            httpOnly: true,
+            secure: process.env.NODE_ENV === "production",
+            sameSite: "lax",
+            maxAge: 3 * 24 * 60 * 60 * 1000
+        });
+
         res.status(200).send({
             success: true,
             message: "User login sucess",
@@ -191,7 +198,6 @@ const loginController = async (req, res) => {
                 status: user.status,
                 _id: user._id
             },
-            token
         })
 
 
@@ -205,7 +211,46 @@ const loginController = async (req, res) => {
     }
 }
 
+const getCurrentUser = async (req, res) => {
+    try {
+        const user = await userModel.findById(req.user.id)
+            .select("-password");
+
+        if (!user) {
+            return res.status(404).json({
+                success: false,
+                message: "User not found"
+            });
+        }
+
+        return res.status(200).json({
+            success: true,
+            user
+        });
+
+    } catch (error) {
+        return res.status(500).json({
+            success: false,
+            message: "Failed to fetch user"
+        });
+    }
+};
+
+const logoutController = (req, res) => {
+    res.clearCookie("token", {
+        httpOnly: true,
+        secure: process.env.NODE_ENV === "production",
+        sameSite: "lax"
+    });
+
+    return res.status(200).json({
+        success: true,
+        message: "Logged out successfully"
+    });
+};
 
 exports.customerRegisterController = customerRegisterController;
 exports.wholesalerRegisterController = wholesalerRegisterController;
 exports.loginController = loginController;
+exports.getCurrentUser = getCurrentUser;
+exports.logoutController = logoutController;

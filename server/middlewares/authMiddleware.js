@@ -3,15 +3,7 @@ const User = require("../models/userModel");
 
 const authMiddleware = async (req, res, next) => {
   try {
-    let token;
-
-    // Get token from Authorization header
-    if (
-      req.headers.authorization &&
-      req.headers.authorization.startsWith("Bearer ")
-    ) {
-      token = req.headers.authorization.split(" ")[1];
-    }
+    const token = req.cookies?.token;
 
     if (!token) {
       return res.status(401).json({
@@ -36,7 +28,6 @@ const authMiddleware = async (req, res, next) => {
       });
     }
 
-    // Attaching user information to request
     req.user = {
       id: user._id.toString(),
       role: user.role,
