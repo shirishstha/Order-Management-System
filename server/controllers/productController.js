@@ -37,7 +37,22 @@ const createProductController = async (req, res) => {
 
 const getAllProductsController = async (req, res) => {
     try {
-        const products = await Product.find({ isActive: true })
+        let filter = {};
+        if (req.user?.role === "ADMIN") {
+            filter = {}
+        }
+        else if (req.user?.role === "WHOLESALER") {
+            filter = {
+                wholesalerId: req.user?.id
+            }
+        }
+        else {
+            filter = {
+                isActive: true
+            }
+        }
+        console.log(filter);
+        const products = await Product.find(filter)
             .populate("wholesalerId", "name email")
             .sort({ createdAt: -1 });
 
