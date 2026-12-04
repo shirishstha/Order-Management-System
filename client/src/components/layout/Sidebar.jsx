@@ -50,7 +50,8 @@ const SideBar = () => {
 
     return (
         <Sidebar collapsible="icon" className='z-0 '>
-            <SidebarContent className='bg-white dark:bg-[#161b22] shadow-md pt-16'>
+            <SidebarContent className='bg-white dark:bg-[#161b22] shadow-md pt-16 '>
+                <SidebarGroupLabel><h2 className="text-xl px-2 py-2 mb-10  font-bold">Order Management System</h2></SidebarGroupLabel>
                 <SidebarGroup>
                     <SidebarGroupLabel>Dashboard</SidebarGroupLabel>
                     <SidebarGroupContent>

@@ -8,9 +8,9 @@ const DashboardLayout = () => {
         <div className=" min-h-screen bg-slate-100 ">
             <SidebarProvider>
                 <SideBar />
-                <div className="flex-1  w-full ">
+                <div className="flex min-w-0 flex-1 flex-col w-full ">
                     <Header />
-                    <main>
+                    <main className="flex-1">
                         <SidebarTrigger />
                         <div className="p-6">
                             <Outlet />

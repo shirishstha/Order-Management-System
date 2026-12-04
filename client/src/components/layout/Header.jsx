@@ -17,7 +17,7 @@ const Header = () => {
     };
 
     return (
-        <header className="z-50 h-16 bg-white border-b flex items-center justify-between mx-auto px-6">
+        <header className="z-50 h-16 bg-white border-b flex items-center justify-between px-6">
             <div>
                 <h2 className="text-lg font-semibold">
                     Welcome, {user?.name}

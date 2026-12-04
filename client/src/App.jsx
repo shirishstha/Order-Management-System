@@ -17,9 +17,9 @@ import Orders from "./pages/admin/Orders";
 import CustomerProducts from "./pages/customer/CustomerProducts";
 import Cart from "./pages/customer/Cart";
 import CustomerOrder from "./pages/customer/CustomerOrder";
+import AdminDashboard from "./pages/admin/AdminDashboard";
+import CustomerDashboard from "./pages/customer/CustomerDashboard";
 
-const AdminDashboard = () => "ADMIN DASHBOARD"
-const CustomerDashboard = () => "Customer DASHBOARD"
 
 const App = () => {
     return (
@@ -53,7 +53,7 @@ const App = () => {
             {/* Customer */}
             <Route element={<ProtectedRoute allowedRoles={["CUSTOMER"]} />}>
                 <Route path="/customer" element={<DashboardLayout />}>
-                    <Route index element={<CustomerDashboard />} />
+                    <Route index element={<CustomerDashboard/>} />
                     <Route path="products" element={<CustomerProducts />} />
                     <Route path="cart" element={<Cart />} />
                     <Route path="orders" element={<CustomerOrder />} />
