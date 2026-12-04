@@ -1,10 +1,10 @@
 
 import { Link, useNavigate } from "react-router-dom";
+import { useState } from "react";
 
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import api from "@/services/api";
 import {
     Card,
     CardContent,
@@ -12,37 +12,32 @@ import {
     CardHeader,
     CardTitle
 } from "@/components/ui/card";
-import { useState } from "react";
+
+import { useAuth } from "@/context/AuthContext";
 
 function Login() {
     const navigate = useNavigate();
+    const { login } = useAuth();
 
     const [email, setEmail] = useState("");
     const [password, setPassword] = useState("");
-
     const [loading, setLoading] = useState(false);
     const [error, setError] = useState("");
 
-
     const handleSubmit = async (e) => {
-        console.log("helo");
         e.preventDefault();
+
         try {
             setLoading(true);
             setError("");
 
-            const response = await api.post('/auth/login', { email, password });
-            console.log(response)
-            const { token, user } = response.data;
-
-            localStorage.setItem("token", token);
-            localStorage.setItem("user", JSON.stringify(user));
+            const user = await login({ email, password });
 
             if (user.role === "ADMIN") {
                 navigate("/admin");
             } else if (user.role === "WHOLESALER") {
                 navigate("/wholesaler");
-            } else {
+            } else if (user.role === "CUSTOMER") {
                 navigate("/customer");
             }
 
@@ -53,13 +48,11 @@ function Login() {
         } finally {
             setLoading(false);
         }
-    }
+    };
 
     return (
         <div className="flex min-h-screen items-center justify-center bg-muted/40 p-4">
-
             <Card className="w-full max-w-md shadow-lg">
-
                 <CardHeader className="space-y-2 text-center">
                     <CardTitle className="text-2xl font-bold">
                         Welcome Back
@@ -72,7 +65,6 @@ function Login() {
 
                 <CardContent>
                     <form onSubmit={handleSubmit} className="space-y-5">
-
                         <div className="space-y-2">
                             <Label htmlFor="email">Email Address</Label>
 
@@ -80,8 +72,8 @@ function Login() {
                                 id="email"
                                 type="email"
                                 placeholder="Enter your email"
-                                onChange={(e) => setEmail(e.target.value)}
                                 value={email}
+                                onChange={(e) => setEmail(e.target.value)}
                                 required
                             />
                         </div>
@@ -93,20 +85,28 @@ function Login() {
                                 id="password"
                                 type="password"
                                 placeholder="Enter your password"
-                                 onChange={(e) => setPassword(e.target.value)}
                                 value={password}
+                                onChange={(e) => setPassword(e.target.value)}
                                 required
                             />
                         </div>
 
-                        <Button type="submit" className="w-full">
-                            Login
-                        </Button>
+                        {error && (
+                            <p className="text-sm text-red-500">
+                                {error}
+                            </p>
+                        )}
 
+                        <Button
+                            type="submit"
+                            className="w-full"
+                            disabled={loading}
+                        >
+                            {loading ? "Logging in..." : "Login"}
+                        </Button>
                     </form>
 
                     <div className="mt-6 space-y-3 text-center text-sm">
-
                         <p className="text-muted-foreground">
                             Don't have an account?
                         </p>
@@ -126,14 +126,11 @@ function Login() {
                                 Wholesaler Registration
                             </Link>
                         </div>
-
                     </div>
                 </CardContent>
-
             </Card>
-
         </div>
     );
-};
+}
 
 export default Login;
