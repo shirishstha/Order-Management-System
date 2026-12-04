@@ -51,7 +51,7 @@ const getAllProductsController = async (req, res) => {
                 isActive: true
             }
         }
-        console.log(filter);
+
         const products = await Product.find(filter)
             .populate("wholesalerId", "name email")
             .sort({ createdAt: -1 });
@@ -160,7 +160,7 @@ const deleteProductController = async (req, res) => {
         let filter = { _id: id };
 
         // Wholesaler can delete only their own product
-        if (req?.user?.role === "WHOLESALER" || true) {
+        if (req?.user?.role === "WHOLESALER") {
             filter.wholesalerId = req?.user?.id;
         }
 

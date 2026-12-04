@@ -20,8 +20,6 @@ const seedAdmin = async () => {
             if (existingAdmin.role !== "ADMIN") {
                 throw new Error("Email already belongs to a non-admin user");
             }
-
-            console.log("Admin already exists");
             return;
         }
 

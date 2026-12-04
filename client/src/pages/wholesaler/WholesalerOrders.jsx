@@ -2,6 +2,13 @@
 import { useEffect, useState } from "react";
 import { toast } from "sonner";
 import { Eye, CheckCircle, XCircle } from "lucide-react";
+import {
+    Dialog,
+    DialogContent,
+    DialogHeader,
+    DialogTitle,
+    DialogDescription
+} from "@/components/ui/dialog";
 
 import api from "@/services/api";
 
@@ -29,6 +36,7 @@ const WholesalerOrders = () => {
     const [orders, setOrders] = useState([]);
     const [loading, setLoading] = useState(true);
     const [updatingId, setUpdatingId] = useState(null);
+    const [selectedOrder, setSelectedOrder] = useState(null);
 
     const fetchOrders = async () => {
         try {
@@ -178,11 +186,24 @@ const WholesalerOrders = () => {
                                                         <XCircle className="mr-1 h-4 w-4" />
                                                         Cancel
                                                     </Button>
+                                                    <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => setSelectedOrder(order)}
+                                                    >
+                                                        <Eye className="mr-1 h-4 w-4" />
+                                                        View
+                                                    </Button>
                                                 </div>
                                             ) : (
-                                                <span className="text-sm text-muted-foreground">
-                                                    No actions
-                                                </span>
+                                                 <Button
+                                                        size="sm"
+                                                        variant="outline"
+                                                        onClick={() => setSelectedOrder(order)}
+                                                    >
+                                                        <Eye className="mr-1 h-4 w-4" />
+                                                        View
+                                                    </Button>
                                             )}
                                         </TableCell>
                                     </TableRow>
@@ -192,6 +213,79 @@ const WholesalerOrders = () => {
                     )}
                 </CardContent>
             </Card>
+            <Dialog
+                open={!!selectedOrder}
+                onOpenChange={(open) => {
+                    if (!open) setSelectedOrder(null);
+                }}
+            >
+                <DialogContent className="max-w-2xl">
+                    <DialogHeader>
+                        <DialogTitle>
+                            Order Details
+                        </DialogTitle>
+
+                        <DialogDescription>
+                            Order ID: #{selectedOrder?._id.slice(-6)}
+                        </DialogDescription>
+                    </DialogHeader>
+
+                    {selectedOrder && (
+                        <div className="space-y-5">
+                            <div className="grid grid-cols-2 gap-4 rounded-lg border p-4">
+                                <div>
+                                    <p className="text-sm text-muted-foreground">
+                                        Customer
+                                    </p>
+                                    <p className="font-medium">
+                                        {selectedOrder.customerId?.name || "Customer"}
+                                    </p>
+                                </div>
+
+                                <div>
+                                    <p className="text-sm text-muted-foreground">
+                                        Status
+                                    </p>
+                                    {getStatusBadge(selectedOrder.status)}
+                                </div>
+                            </div>
+
+                            <div>
+                                <h3 className="mb-3 font-semibold">Ordered Products</h3>
+
+                                <div className="space-y-3">
+                                    {selectedOrder.items.map((item, index) => (
+                                        <div
+                                            key={item.productId || index}
+                                            className="flex items-center justify-between gap-3 rounded-lg border p-3"
+                                        >
+                                            <div>
+                                                <p className="font-medium">
+                                                    {item.productName}
+                                                </p>
+                                                <p className="text-sm text-muted-foreground">
+                                                    Rs. {item.price} × {item.quantity}
+                                                </p>
+                                            </div>
+
+                                            <p className="font-semibold">
+                                                Rs. {item.subtotal}
+                                            </p>
+                                        </div>
+                                    ))}
+                                </div>
+                            </div>
+
+                            <div className="flex justify-between border-t pt-4">
+                                <span className="font-semibold">Total Amount</span>
+                                <span className="text-lg font-bold">
+                                    Rs. {selectedOrder.totalAmount}
+                                </span>
+                            </div>
+                        </div>
+                    )}
+                </DialogContent>
+            </Dialog>
         </div>
     );
 };

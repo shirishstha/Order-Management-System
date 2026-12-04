@@ -30,8 +30,6 @@ const createOrder = async (req, res) => {
             isActive: true
         }).session(session);
 
-        console.log(products);
-        console.log(items);
 
         if (products.length !== items.length) {
             throw new Error("Some products are invalid or unavailable");

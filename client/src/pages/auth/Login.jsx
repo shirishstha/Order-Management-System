@@ -113,17 +113,10 @@ function Login() {
 
                         <div className="flex justify-center gap-4">
                             <Link
-                                to="/register/customer"
+                                to="/register"
                                 className="font-medium text-primary hover:underline"
                             >
-                                Customer Registration
-                            </Link>
-
-                            <Link
-                                to="/register/wholesaler"
-                                className="font-medium text-primary hover:underline"
-                            >
-                                Wholesaler Registration
+                                 Register Now
                             </Link>
                         </div>
                     </div>

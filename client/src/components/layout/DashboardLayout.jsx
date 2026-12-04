@@ -2,7 +2,6 @@ import { Outlet } from "react-router-dom";
 import SideBar from "./Sidebar";
 import Header from "./Header";
 import { SidebarProvider, SidebarTrigger } from "../ui/sidebar";
-import { Toaster } from "sonner";
 
 const DashboardLayout = () => {
     return (
@@ -15,8 +14,6 @@ const DashboardLayout = () => {
                         <SidebarTrigger />
                         <div className="p-6">
                             <Outlet />
-                            <Toaster/>
-
                         </div>
                     </main>
                 </div>

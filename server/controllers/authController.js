@@ -64,7 +64,6 @@ const customerRegisterController = async (req, res) => {
         })
 
     } catch (error) {
-        console.log(error);
         return res.send({
             success: false,
             message: "Error in registration",
